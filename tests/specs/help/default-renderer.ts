@@ -59,7 +59,7 @@ describe('defaultHelp', () => {
 			expect(output).toContain('my-cli [flags...] <file>');
 		});
 
-		test('includes global flags in command usage when commands present', () => {
+		test('omits global flags in command usage when no flags are declared', () => {
 			const output = stripVTControlCharacters(renderDefault({
 				name: 'my-cli',
 				commands: {
@@ -68,7 +68,55 @@ describe('defaultHelp', () => {
 					},
 				},
 			}));
-			expect(output).toContain('my-cli [global flags...] <command>');
+			expect(output).toContain('Usage: my-cli <command>');
+			expect(output).not.toContain('[global flags...]');
+		});
+
+		test('omits global flags when only automatic help and version flags exist', () => {
+			const output = stripVTControlCharacters(renderDefault({
+				name: 'my-cli',
+				version: '1.0.0',
+				commands: {
+					build: {
+						loader: () => {},
+					},
+				},
+			}));
+			expect(output).toContain('Usage: my-cli <command>');
+			expect(output).not.toContain('[global flags...]');
+		});
+
+		test('includes global flags in command usage when flags are declared', () => {
+			const output = stripVTControlCharacters(renderDefault({
+				name: 'my-cli',
+				flags: {
+					verbose: Boolean,
+				},
+				commands: {
+					build: {
+						loader: () => {},
+					},
+				},
+			}));
+			expect(output).toContain('Usage: my-cli [global flags...] <command>');
+		});
+
+		test('includes global flags when user declares a custom help flag alongside commands', () => {
+			const output = stripVTControlCharacters(renderDefault({
+				name: 'my-cli',
+				flags: {
+					help: {
+						type: Boolean,
+						description: 'Custom help',
+					},
+				},
+				commands: {
+					build: {
+						loader: () => {},
+					},
+				},
+			}));
+			expect(output).toContain('Usage: my-cli [global flags...] <command>');
 		});
 
 		test('custom usage string overrides auto usage', () => {

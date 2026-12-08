@@ -4,6 +4,7 @@ import {
 	AUTO_FLAG,
 	autoFlagLongHelp,
 	autoFlagShortHelp,
+	isAutoFlag,
 	resolveAutoFlags,
 } from '../utils/auto-flags.ts';
 import { getDefaultDescription, isFlagConfigObject } from '../utils/flag-defaults.ts';
@@ -127,20 +128,26 @@ export const createDefaultHelp = (
 		nodes.push(section('Usage', footer(body)));
 	} else if (name) {
 		// Auto-computed usage from name + flags + parameters + commands
-		const hasFlags = Object.keys(allFlags).length > 0;
 		const hasParameters = options.parameters && options.parameters.length > 0;
 		const hasCommands = options.commands && Object.keys(options.commands).length > 0;
 
 		let usageLine: string | undefined;
 
 		if (hasCommands) {
+			// Only advertise `[global flags...]` when this level declares its
+			// own flags; automatic `--help` / `--version` aren't global flags
+			// passed before a subcommand.
+			const hasDeclaredFlags = Object.entries(allFlags).some(
+				([flagName, config]) => !isAutoFlag(flagName, config),
+			);
 			const firstLine = [name];
-			if (hasFlags) {
+			if (hasDeclaredFlags) {
 				firstLine.push('[global flags...]');
 			}
 			firstLine.push('<command>');
 			usageLine = firstLine.join(' ');
 		} else {
+			const hasFlags = Object.keys(allFlags).length > 0;
 			const firstLine: string[] = [name];
 			if (hasFlags) {
 				firstLine.push('[flags...]');
