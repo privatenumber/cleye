@@ -34,6 +34,19 @@ export const autoFlagLongHelp = {
 } as const;
 
 /**
+ * Check whether a flag entry was auto-injected by cleye rather than declared
+ * by the user. Relies on reference equality with the internal sentinel objects.
+ */
+export const isAutoFlag = (
+	flagName: string,
+	config: unknown,
+): boolean => (
+	(flagName === AUTO_FLAG.version && config === autoFlagVersion)
+	|| (flagName === AUTO_FLAG.helpShort && config === autoFlagShortHelp)
+	|| (flagName === AUTO_FLAG.help && config === autoFlagLongHelp)
+);
+
+/**
  * Mutate `flags` in place, adding the auto-injected `--version`, `--help`,
  * and `-h` entries — but only if the user hasn't claimed those names
  * themselves (as a flag name OR an alias). Respects `options.help === false`.

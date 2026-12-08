@@ -122,7 +122,42 @@ describe('help output', () => {
 			mocked.restore();
 
 			expect(mocked.processExit.calls).toStrictEqual([[0]]);
-			expect(getOutput(mocked)).toBe('my-cli\n\nUsage: my-cli [global flags...] <command>\n\nCommands:\n  test\n\nFlags:\n  -h, --help  Show help (-h for short form)');
+			expect(getOutput(mocked)).toBe('my-cli\n\nUsage: my-cli <command>\n\nCommands:\n  test\n\nFlags:\n  -h, --help  Show help (-h for short form)');
+		});
+
+		test('commands with version and no declared flags', async () => {
+			const mocked = mockEnvFunctions();
+			cli({
+				name: 'my-cli',
+				version: '1.0.0',
+				commands: {
+					test: () => {},
+				},
+			}, undefined, ['--help']);
+			mocked.restore();
+
+			expect(mocked.processExit.calls).toStrictEqual([[0]]);
+			expect(getOutput(mocked)).toBe('my-cli v1.0.0\n\nUsage: my-cli <command>\n\nCommands:\n  test\n\nFlags:\n  -h, --help     Show help (-h for short form)\n      --version  Show version');
+		});
+
+		test('commands with declared flags', async () => {
+			const mocked = mockEnvFunctions();
+			cli({
+				name: 'my-cli',
+				flags: {
+					verbose: {
+						type: Boolean,
+						description: 'Verbose output',
+					},
+				},
+				commands: {
+					test: () => {},
+				},
+			}, undefined, ['--help']);
+			mocked.restore();
+
+			expect(mocked.processExit.calls).toStrictEqual([[0]]);
+			expect(getOutput(mocked)).toBe('my-cli\n\nUsage: my-cli [global flags...] <command>\n\nCommands:\n  test\n\nFlags:\n  -h, --help     Show help (-h for short form)\n      --verbose  Verbose output');
 		});
 
 		test('commands with description', async () => {
@@ -139,7 +174,7 @@ describe('help output', () => {
 			mocked.restore();
 
 			expect(mocked.processExit.calls).toStrictEqual([[0]]);
-			expect(getOutput(mocked)).toBe('my-cli\n\nUsage: my-cli [global flags...] <command>\n\nCommands:\n  test  test command\n\nFlags:\n  -h, --help  Show help (-h for short form)');
+			expect(getOutput(mocked)).toBe('my-cli\n\nUsage: my-cli <command>\n\nCommands:\n  test  test command\n\nFlags:\n  -h, --help  Show help (-h for short form)');
 		});
 
 		test('commands without description', async () => {
@@ -155,7 +190,7 @@ describe('help output', () => {
 			mocked.restore();
 
 			expect(mocked.processExit.calls).toStrictEqual([[0]]);
-			expect(getOutput(mocked)).toBe('my-cli\n\nUsage: my-cli [global flags...] <command>\n\nCommands:\n  test\n\nFlags:\n  -h, --help  Show help (-h for short form)');
+			expect(getOutput(mocked)).toBe('my-cli\n\nUsage: my-cli <command>\n\nCommands:\n  test\n\nFlags:\n  -h, --help  Show help (-h for short form)');
 		});
 
 		test('undefined flags', async () => {
@@ -513,6 +548,55 @@ describe('help output', () => {
 			expect(output).toContain('cmd:[build]');
 			expect(output).not.toContain('cmd:[ build]');
 			expect(output).toContain('Usage: build [flags...] <target>');
+		});
+
+		test('nested command group without declared flags omits [global flags...]', async () => {
+			const mocked = mockEnvFunctions();
+			await cli({
+				name: 'mycli',
+				commands: {
+					like: async () => {
+						await cli({
+							commands: {
+								add: {
+									description: 'Like an item',
+									loader: () => {},
+								},
+							},
+						}, () => {});
+					},
+				},
+			}, () => {}, ['like', '--help']);
+			mocked.restore();
+
+			const output = getOutput(mocked);
+			expect(output).toContain('Usage: mycli like <command>');
+			expect(output).not.toContain('[global flags...]');
+		});
+
+		test('nested command group with declared flags includes [global flags...]', async () => {
+			const mocked = mockEnvFunctions();
+			await cli({
+				name: 'mycli',
+				commands: {
+					like: async () => {
+						await cli({
+							flags: {
+								quiet: Boolean,
+							},
+							commands: {
+								add: {
+									description: 'Like an item',
+									loader: () => {},
+								},
+							},
+						}, () => {});
+					},
+				},
+			}, () => {}, ['like', '--help']);
+			mocked.restore();
+
+			expect(getOutput(mocked)).toContain('Usage: mycli like [global flags...] <command>');
 		});
 	}, { parallel: false });
 
