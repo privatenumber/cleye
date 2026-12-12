@@ -431,7 +431,12 @@ function cli<
 			&& positional
 			&& !hasParameters
 		) {
-			const match = findClosest(positional, commandIndex.names, commandIndex.aliases);
+			// Commands may be short (`add`, `ls`), so allow distance-1 suggestions
+			// for inputs shorter than 3 characters — unlike flags, where the
+			// length filter stays in place.
+			const match = findClosest(positional, commandIndex.names, commandIndex.aliases, {
+				allowShort: true,
+			});
 			const suggestion = match
 				? buildDidYouMean(`"${match.name}"`, match.aliasFor ? `"${match.aliasFor}"` : undefined)
 				: '';

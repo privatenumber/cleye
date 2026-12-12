@@ -131,6 +131,23 @@ describe('findClosest', () => {
 		expect(findClosest('ab', ['abcd', 'abef'], new Map())).toBeUndefined();
 	});
 
+	test('with allowShort, returns a match within distance 1 for a short query', () => {
+		const result = findClosest('ad', ['add', 'get'], new Map(), { allowShort: true });
+		expect(result?.name).toBe('add');
+	});
+
+	test('with allowShort, rejects short-query candidates beyond distance 1', () => {
+		// distance('a', 'add') = 2 and distance('ax', 'add') = 2
+		expect(findClosest('a', ['add', 'get'], new Map(), { allowShort: true })).toBeUndefined();
+		expect(findClosest('ax', ['add'], new Map(), { allowShort: true })).toBeUndefined();
+	});
+
+	test('with allowShort, still allows distance 2 for queries of 3+ chars', () => {
+		// distance('abx', 'add') = 2
+		const result = findClosest('abx', ['add'], new Map(), { allowShort: true });
+		expect(result?.name).toBe('add');
+	});
+
 	test('returns the only match within distance 2', () => {
 		const result = findClosest('verbos', ['verbose', 'silent'], new Map());
 		expect(result?.name).toBe('verbose');

@@ -33,6 +33,44 @@ describe('strictCommands', () => {
 		expect(mocked.processExit.calls[0]).toStrictEqual([1]);
 	});
 
+	test('short unknown command within distance 1 gets a suggestion', () => {
+		const mocked = mockEnvFunctions();
+
+		cli({
+			commands: {
+				add: () => 'added',
+				get: () => 'got',
+			},
+			strictCommands: true,
+		}, undefined, ['ad']);
+
+		mocked.restore();
+
+		expect(mocked.consoleError.calls[0]).toStrictEqual([
+			'Error: Unknown command: "ad". (Did you mean "add"?)',
+		]);
+		expect(mocked.processExit.calls[0]).toStrictEqual([1]);
+	});
+
+	test('short unknown command beyond distance 1 omits suggestion', () => {
+		const mocked = mockEnvFunctions();
+
+		cli({
+			commands: {
+				add: () => 'added',
+				get: () => 'got',
+			},
+			strictCommands: true,
+		}, undefined, ['a']);
+
+		mocked.restore();
+
+		expect(mocked.consoleError.calls[0]).toStrictEqual([
+			'Error: Unknown command: "a".',
+		]);
+		expect(mocked.processExit.calls[0]).toStrictEqual([1]);
+	});
+
 	test('unknown command is reported before flags after the command candidate', () => {
 		const mocked = mockEnvFunctions();
 
