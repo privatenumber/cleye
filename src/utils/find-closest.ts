@@ -53,22 +53,32 @@ export const getDistance = (a: string, b: string, maxDistance: number): number =
  *
  * Returns `undefined` when `unknown` is shorter than 3 characters (suggestions
  * for very short typos are noisy) or when no candidate is within distance 2.
+ * With `allowShort`, a query shorter than 3 characters may still match, but
+ * only within distance 1 — command names are often short (`add`, `get`, `ls`),
+ * so their most common one-edit typos deserve a suggestion, while distance 2
+ * on a 1–2 character query would match almost anything.
  */
 export const findClosest = (
 	unknown: string,
 	names: Iterable<string>,
 	aliases: Map<string, string>,
+	options?: {
+		allowShort?: boolean;
+	},
 ): { name: string;
 	aliasFor?: string; } | undefined => {
-	if (unknown.length < 3) {
+	const maxDistance = unknown.length < 3
+		? (options?.allowShort ? 1 : 0)
+		: 2;
+	if (maxDistance === 0) {
 		return undefined;
 	}
 	let best: { name: string;
 		distance: number;
 		isAlias: boolean; } | undefined;
 	for (const name of names) {
-		const candidateDistance = getDistance(unknown, name, 2);
-		if (candidateDistance > 2) {
+		const candidateDistance = getDistance(unknown, name, maxDistance);
+		if (candidateDistance > maxDistance) {
 			continue;
 		}
 		const isAlias = aliases.has(name);
